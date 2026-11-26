@@ -167,6 +167,45 @@ docker compose --profile example up -d --build
 
 ## 5. Доступ, TLS и диагностика
 
+### Если скрипт сообщает TLS_CERTIFICATE
+
+Скачайте корневой и выпускающий сертификаты из источника Госуслуг и подключите
+их только к приложению. Прямые ссылки приведены также в
+[официальной инструкции RuStore](https://www.rustore.ru/help/developers/monetization/payment-callback/Preparing-the-server-for-RuStore%20API).
+Следующие команды предназначены для Linux, выполняются из каталога проекта:
+
+```sh
+mkdir -p certs
+curl --fail --show-error --location --proto '=https' --proto-redir '=https' https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt -o certs/root.crt
+curl --fail --show-error --location --proto '=https' --proto-redir '=https' https://gu-st.ru/content/lending/russian_trusted_sub_ca_pem.crt -o certs/sub.crt
+```
+
+Продолжайте только если обе загрузки завершились успешно. Соберите PEM и проверьте
+загрузку сертификатов Python в контейнере (токен не используется):
+
+```sh
+cat certs/root.crt certs/sub.crt > certs/max-ca.pem
+docker compose -f compose.yaml -f compose.ca.yaml run --rm --no-deps max-bridge python -c "import ssl; c=ssl.create_default_context(); c.load_verify_locations('/app/max-ca.pem'); print('CA loaded')"
+docker compose -f compose.yaml -f compose.ca.yaml run --rm --no-deps max-bridge python get_chat_id.py
+```
+
+`compose.ca.yaml` монтирует PEM только для чтения и задаёт `MAX_CA_FILE` поверх `.env`.
+Менять `.env` и основной `compose.yaml` для этого способа не требуется.
+Для проверки и запуска с этими сертификатами всегда указывайте оба Compose-файла.
+После получения ID сохраните `MAX_CHAT_ID` в `.env` и запустите:
+
+```sh
+docker compose -f compose.yaml -f compose.ca.yaml up -d max-bridge
+```
+
+Если `curl` сам сообщает ошибку проверки сертификата, скачайте сертификаты через
+доверенный браузер со [страницы Госуслуг](https://www.gosuslugi.ru/crt), перенесите
+PEM-файлы на сервер и повторите сборку bundle. Не используйте `curl -k`.
+Если после подключения CA ошибка сохраняется, нужно проверить срок действия
+сертификата, часы сервера и наличие HTTPS-прокси со своей цепочкой доверия.
+
+### Остальные настройки
+
 По умолчанию webhook без авторизации: используйте его только в закрытой Docker-сети.
 Порт хоста в примере доступен только на `127.0.0.1`. Если нужна авторизация,
 заполните `WEBHOOK_TOKEN`, положите то же значение в отдельный файл, смонтируйте

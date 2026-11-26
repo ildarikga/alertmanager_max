@@ -1,0 +1,12 @@
+# Use with: docker compose -f compose.yaml -f compose.ca.yaml ...
+services:
+  max-bridge:
+    environment:
+      MAX_CA_FILE: /app/max-ca.pem
+    volumes:
+      - type: bind
+        source: ./certs/max-ca.pem
+        target: /app/max-ca.pem
+        read_only: true
+        bind:
+          create_host_path: false
