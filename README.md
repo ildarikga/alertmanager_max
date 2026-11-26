@@ -184,12 +184,14 @@ curl --fail --show-error --location --proto '=https' --proto-redir '=https' http
 загрузку сертификатов Python в контейнере (токен не используется):
 
 ```sh
-cat certs/root.crt certs/sub.crt > certs/max-ca.pem
+{ cat certs/root.crt; printf '\n'; cat certs/sub.crt; printf '\n'; } > certs/max-ca.pem
 docker compose -f compose.yaml -f compose.ca.yaml run --rm --no-deps max-bridge python -c "import ssl; c=ssl.create_default_context(); c.load_verify_locations('/app/max-ca.pem'); print('CA loaded')"
 docker compose -f compose.yaml -f compose.ca.yaml run --rm --no-deps max-bridge python get_chat_id.py
 ```
 
 `compose.ca.yaml` монтирует PEM только для чтения и задаёт `MAX_CA_FILE` поверх `.env`.
+Между сертификатами обязательно оставляйте перевод строки: скачанный PEM может
+не заканчиваться новой строкой, и простой `cat` склеит END/BEGIN в одну строку.
 Менять `.env` и основной `compose.yaml` для этого способа не требуется.
 Для проверки и запуска с этими сертификатами всегда указывайте оба Compose-файла.
 После получения ID сохраните `MAX_CHAT_ID` в `.env` и запустите:
