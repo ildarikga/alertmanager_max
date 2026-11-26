@@ -22,7 +22,7 @@ def render(payload):
     alerts = payload.get("alerts")
     if not isinstance(alerts, list) or not alerts:
         raise ValueError("Expected nonempty alerts array")
-    lines = [f"{'🔴 СРАБОТАЛО' if payload['status'] == 'firing' else '🟢 ВОССТАНОВЛЕНО'} | Алертов: {len(alerts)}"]
+    groups = {"firing": [], "resolved": []}
     for alert in alerts:
         if not isinstance(alert, dict):
             raise ValueError("Invalid alert")
@@ -30,15 +30,16 @@ def render(payload):
         if not isinstance(labels, dict) or not isinstance(notes, dict):
             raise ValueError("Invalid labels or annotations")
         state = alert.get("status", payload["status"])
-        lines.extend(["", f"[{state}] {labels.get('alertname', 'Alert')}"])
-        for key in ("severity", "instance", "job", "namespace"):
-            if labels.get(key):
-                lines.append(f"{key}: {labels[key]}")
-        for key in ("summary", "description", "runbook_url"):
-            if notes.get(key):
-                lines.append(str(notes[key]))
-        if alert.get("generatorURL"):
-            lines.append(str(alert["generatorURL"]))
+        if state not in groups:
+            raise ValueError("Invalid alert status")
+        identifier = notes.get("identifier") or ""
+        description = notes.get("description") or ""
+        groups[state].append(f"- {identifier}: {description}")
+    sections = []
+    for state, title in (("firing", "Alerts Firing"), ("resolved", "Alerts Resolved")):
+        if groups[state]:
+            sections.append(f"*{title}:*\n" + "\n".join(groups[state]))
+    lines = ["\n\n".join(sections)]
     if payload.get("truncatedAlerts"):
         lines.append(f"Ещё алертов вне webhook: {payload['truncatedAlerts']}")
     text = "\n".join(lines)

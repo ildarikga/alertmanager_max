@@ -12,7 +12,7 @@ from bridge import MaxClient, handler_for, render
 def payload(status="firing"):
     return {"status": status, "alerts": [
         {"status": status, "labels": {"alertname": "HostDown", "instance": "node:9100"},
-         "annotations": {"summary": "Сервер недоступен"}}
+         "annotations": {"identifier": "node:9100", "description": "Сервер недоступен"}}
     ]}
 
 
@@ -40,11 +40,10 @@ class BridgeTest(unittest.TestCase):
             return exc.code
 
     def test_firing_and_resolved(self):
-        for status, title in [("firing", "СРАБОТАЛО"), ("resolved", "ВОССТАНОВЛЕНО")]:
+        for status, title in [("firing", "Alerts Firing"), ("resolved", "Alerts Resolved")]:
             self.assertEqual(self.post(payload(status)), 200)
             text = self.client.send.call_args.args[0]
-            self.assertIn(title, text)
-            self.assertIn("node:9100", text)
+            self.assertEqual(text, f"*{title}:*\n- node:9100: Сервер недоступен")
 
     def test_unauthorized_does_not_send(self):
         self.assertEqual(self.post(payload(), "wrong"), 401)
@@ -69,6 +68,25 @@ class BridgeTest(unittest.TestCase):
 
 
 class MessageTest(unittest.TestCase):
+    def test_mixed_group_matches_telegram_lists(self):
+        data = {"status": "firing", "alerts": [
+            {"status": "resolved", "annotations": {
+                "identifier": "https://spo.example.ru/", "description": "HTTP status code is 0"}},
+            {"status": "firing", "annotations": {
+                "description": "Proxmox6:9100: Диск заполнен (< 5%)\n  VALUE = 0.0244\n  DEVICE = /dev/nvme1n1p1"}},
+            {"status": "firing", "labels": {"instance": "Demo:9100"}, "annotations": {
+                "identifier": "Demo:9100", "description": "Demo:9100: Используемая память свыше 95% - 97.77"}},
+            {"status": "resolved", "annotations": {"description": "Sevastopol-eip:9100 is down"}},
+        ]}
+        self.assertEqual(render(data), (
+            "*Alerts Firing:*\n"
+            "- : Proxmox6:9100: Диск заполнен (< 5%)\n  VALUE = 0.0244\n  DEVICE = /dev/nvme1n1p1\n"
+            "- Demo:9100: Demo:9100: Используемая память свыше 95% - 97.77\n\n"
+            "*Alerts Resolved:*\n"
+            "- https://spo.example.ru/: HTTP status code is 0\n"
+            "- : Sevastopol-eip:9100 is down"
+        ))
+
     def test_limit_with_emoji(self):
         data = payload()
         data["alerts"][0]["annotations"]["description"] = "🔥" * 5000
