@@ -1,0 +1,32 @@
+services:
+  max-bridge:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # If MAX requires an additional trusted CA, uncomment after supplying the PEM:
+    # volumes:
+    #   - ./certs/max-ca.pem:/app/max-ca.pem:ro
+    # Set MAX_CA_FILE=/app/max-ca.pem in .env as well.
+
+  # Only for a separate test installation, not a replacement for your Alertmanager.
+  alertmanager-example:
+    image: prom/alertmanager:v0.28.1
+    profiles: [example]
+    restart: unless-stopped
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+    volumes:
+      - ./alertmanager.example.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+    depends_on:
+      max-bridge:
+        condition: service_healthy
+
+volumes:
+  alertmanager-data:

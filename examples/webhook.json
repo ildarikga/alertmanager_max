@@ -1,0 +1,15 @@
+{
+  "version": "4",
+  "groupKey": "test",
+  "status": "firing",
+  "receiver": "max",
+  "truncatedAlerts": 0,
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {"alertname": "MaxDeliveryTest", "severity": "warning", "instance": "test-server"},
+      "annotations": {"summary": "Проверка доставки из Alertmanager в MAX", "description": "Тестовое уведомление — действий не требуется."},
+      "generatorURL": "http://prometheus:9090"
+    }
+  ]
+}

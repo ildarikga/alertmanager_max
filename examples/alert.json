@@ -1,0 +1,6 @@
+[
+  {
+    "labels": {"alertname": "MaxDeliveryTest", "severity": "warning", "instance": "test-server"},
+    "annotations": {"summary": "Проверка полной цепочки Alertmanager → MAX", "description": "Тестовое уведомление — действий не требуется."}
+  }
+]

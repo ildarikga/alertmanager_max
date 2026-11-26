@@ -1,0 +1,21 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: max
+  group_by: [alertname, instance]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: max
+    webhook_configs:
+      - url: http://max-bridge:8080/alertmanager
+        send_resolved: true
+        max_alerts: 20
+        # If WEBHOOK_TOKEN is set on the bridge, mount a file containing the
+        # same token in Alertmanager and enable the following:
+        # http_config:
+        #   authorization:
+        #     credentials_file: /run/secrets/max_webhook_token
